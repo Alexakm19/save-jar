@@ -3,12 +3,13 @@ from tkinter import ttk, messagebox
 import json, os
 
 FILE = "jar_data.json"
-GOAL = 500  # Change this to your goal
 
 if os.path.exists(FILE):
     with open(FILE) as f: data = json.load(f)
+    if "goal" not in data:
+        data["goal"] = 500
 else:
-    data = {"total": 0, "history": []}
+    data = {"total": 0, "history": [], "goal": 500}
 
 def save():
     with open(FILE, "w") as f: json.dump(data, f)
@@ -25,15 +26,35 @@ def add_custom():
     except:
         messagebox.showerror("Error", "Amount must be a number")
 
+def clear_jar():
+    if messagebox.askyesno("Clear Jar", "Are you sure you want to reset your jar to R0?"):
+        data["total"] = 0
+        data["history"] = []
+        save()
+        update()
+
+def set_goal():
+    try:
+        new_goal = int(goal_entry.get())
+        if new_goal <= 0:
+            return
+        data["goal"] = new_goal
+        save()
+        update()
+        goal_entry.delete(0, tk.END)
+        goal_entry.insert(0, str(new_goal))
+    except:
+        messagebox.showerror("Error", "Goal must be a number like 500")
+
 def update():
-    total_label.config(text=f"R{data['total']} / R{GOAL}")
-    percent = min(100, int(data["total"] / GOAL * 100))
+    total_label.config(text=f"R{data['total']} / R{data['goal']}")
+    percent = min(100, int(data["total"] / data["goal"] * 100))
     progress["value"] = percent
     percent_label.config(text=f"{percent}% to your goal")
     history_box.delete(0, tk.END)
     for item in reversed(data["history"][-8:]):
         history_box.insert(tk.END, item)
-    if data["total"] >= GOAL:
+    if data["total"] >= data["goal"]:
         percent_label.config(text="GOAL REACHED! You did it!")
 
 root = tk.Tk()
@@ -41,7 +62,16 @@ root.title("Saver Jar Pro")
 root.geometry("340x540")
 root.resizable(False, False)
 
-tk.Label(root, text="💰 SAVER JAR PRO", font=("Arial", 16, "bold")).pack(pady=10)
+goal_frame = tk.Frame(root)
+goal_frame.pack(pady=5)
+
+tk.Label(goal_frame, text="Goal: R").pack(side=tk.LEFT)
+goal_entry = tk.Entry(goal_frame, width=10)
+goal_entry.pack(side=tk.LEFT)
+goal_entry.insert(0, str(data["goal"]))
+tk.Button(goal_frame, text="SET", command=set_goal).pack(side=tk.LEFT, padx=5)
+
+tk.Label(root, text="💰 SAVER JAR", font=("Arial", 16, "bold")).pack(pady=10)
 total_label = tk.Label(root, text="R0 / R500", font=("Arial", 28, "bold"), fg="green")
 total_label.pack()
 
@@ -61,6 +91,8 @@ reason_entry.insert(0, "What did you skip?")
 amount_entry = tk.Entry(root, width=32); amount_entry.pack(pady=2)
 amount_entry.insert(0, "20")
 tk.Button(root, text="ADD TO JAR", bg="green", fg="white", width=30, command=add_custom).pack(pady=5)
+
+tk.Button(root, text="CLEAR JAR", bg="red", fg="white", width=30, command=clear_jar).pack(pady=2)
 
 tk.Label(root, text="Recent saves:", font=("Arial", 10, "bold")).pack(pady=(10,2))
 history_box = tk.Listbox(root, width=40, height=8); history_box.pack()
